@@ -63,7 +63,7 @@ class MarkitdownGUI:
             self.root.destroy()
             return        
         # Variable para almacenar el archivo seleccionado
-        self.pdf_file = tk.StringVar()
+        self.input_file = tk.StringVar()
         self.output_file = tk.StringVar()
         
         # Marco principal
@@ -75,17 +75,17 @@ class MarkitdownGUI:
         title_label.grid(row=0, column=0, columnspan=2, pady=10)
         
         # Sección de archivo de entrada
-        input_label = ttk.Label(main_frame, text="Archivo PDF de entrada:", font=("Arial", 10))
+        input_label = ttk.Label(main_frame, text="Archivo de entrada:", font=("Arial", 10))
         input_label.grid(row=1, column=0, sticky=tk.W, pady=5)
         
         # Botón para seleccionar archivo
-        select_button = ttk.Button(main_frame, text="Seleccionar PDF", command=self.select_pdf)
+        select_button = ttk.Button(main_frame, text="Seleccionar archivo", command=self.select_input_file)
         select_button.grid(row=2, column=0, sticky=(tk.W, tk.E), pady=5)
         
         # Mostrar archivo seleccionado
-        self.pdf_display = ttk.Label(main_frame, text="Ningún archivo seleccionado", 
+        self.input_display = ttk.Label(main_frame, text="Ningún archivo seleccionado", 
                                      foreground="gray", wraplength=350)
-        self.pdf_display.grid(row=3, column=0, columnspan=2, sticky=(tk.W, tk.E), pady=5)
+        self.input_display.grid(row=3, column=0, columnspan=2, sticky=(tk.W, tk.E), pady=5)
         
         # Sección de archivo de salida
         output_label = ttk.Label(main_frame, text="Archivo Markdown de salida:", font=("Arial", 10))
@@ -112,18 +112,24 @@ class MarkitdownGUI:
         self.status_label = ttk.Label(main_frame, text="Listo", foreground="blue")
         self.status_label.grid(row=9, column=0, columnspan=2, sticky=(tk.W, tk.E), pady=5)
     
-    def select_pdf(self):
-        """Abre diálogo para seleccionar archivo PDF"""
+    def select_input_file(self):
+        """Abre diálogo para seleccionar un archivo de entrada"""
         file_path = filedialog.askopenfilename(
-            title="Selecciona un archivo PDF",
-            filetypes=[("PDF files", "*.pdf"), ("All files", "*.*")]
+            title="Selecciona un archivo",
+            filetypes=[
+                ("Documentos de texto", "*.txt *.md *.rtf *.csv"),
+                ("Archivos PDF", "*.pdf"),
+                ("Documentos de Word", "*.doc *.docx"),
+                ("Hojas de cálculo", "*.xls *.xlsx"),
+                ("Todos los archivos", "*.*"),
+            ]
         )
         
         if file_path:
-            self.pdf_file.set(file_path)
+            self.input_file.set(file_path)
             # Mostrar solo el nombre del archivo
             file_name = os.path.basename(file_path)
-            self.pdf_display.config(text=file_name, foreground="black")
+            self.input_display.config(text=file_name, foreground="black")
     
     def select_output(self):
         """Abre diálogo para guardar archivo Markdown"""
@@ -141,8 +147,8 @@ class MarkitdownGUI:
     
     def convert(self):
         """Ejecuta la conversión con markitdown"""
-        if not self.pdf_file.get():
-            messagebox.showerror("Error", "Por favor selecciona un archivo PDF")
+        if not self.input_file.get():
+            messagebox.showerror("Error", "Por favor selecciona un archivo de entrada")
             return
         
         if not self.output_file.get():
@@ -162,15 +168,15 @@ class MarkitdownGUI:
             self.root.update()
             
             # Obtener rutas
-            pdf_path = self.pdf_file.get()
+            input_path = self.input_file.get()
             output_path = self.output_file.get()
             
-            # Verificar que el archivo PDF existe
-            if not os.path.exists(pdf_path):
-                raise FileNotFoundError(f"No se encontró el archivo: {pdf_path}")
+            # Verificar que el archivo de entrada existe
+            if not os.path.exists(input_path):
+                raise FileNotFoundError(f"No se encontró el archivo: {input_path}")
             
             # Usar la ruta de markitdown detectada
-            command = f'"{self.markitdown_path}" "{pdf_path}"'
+            command = f'"{self.markitdown_path}" "{input_path}"'
             
             # Ejecutar markitdown
             result = subprocess.run(
