@@ -45,23 +45,123 @@ class MarkitdownGUI:
             pass
         
         return None
-    
+
+    def install_markitdown(self):
+        """Instala markitdown en una carpeta seleccionada por el usuario"""
+        # Mostrar diálogo para seleccionar carpeta de instalación
+        install_dir = filedialog.askdirectory(
+            title="Selecciona la carpeta donde instalar Markitdown",
+            initialdir=os.path.expanduser("~")
+        )
+
+        if not install_dir:
+            messagebox.showwarning("Instalación cancelada", "No se seleccionó una carpeta")
+            return False
+
+        # Crear ventana emergente con progreso
+        progress_window = tk.Toplevel(self.root)
+        progress_window.title("Instalando Markitdown")
+        progress_window.geometry("400x150")
+        progress_window.resizable(False, False)
+
+        # Etiqueta de estado
+        status_label = ttk.Label(progress_window, text="Iniciando instalación...", wraplength=350)
+        status_label.pack(pady=10)
+
+        # Barra de progreso
+        progress_bar = ttk.Progressbar(progress_window, mode='indeterminate')
+        progress_bar.pack(pady=10, padx=20, fill=tk.X)
+        progress_bar.start()
+
+        # Botón para cancelar
+        cancel_btn = ttk.Button(progress_window, text="Cancelar", command=progress_window.destroy)
+        cancel_btn.pack(pady=5)
+
+        def run_installation():
+            try:
+                # Actualizar estado
+                status_label.config(text="Clonando repositorio...")
+                progress_window.update()
+
+                # Ruta de instalación completa
+                markitdown_install_path = os.path.join(install_dir, "markitdown")
+
+                # Clonar repositorio
+                clone_command = f'git clone https://github.com/microsoft/markitdown.git "{markitdown_install_path}"'
+                result = subprocess.run(clone_command, shell=True, capture_output=True, text=True)
+
+                if result.returncode != 0:
+                    raise Exception(f"Error al clonar repositorio: {result.stderr}")
+
+                # Actualizar estado
+                status_label.config(text="Instalando dependencias...")
+                progress_window.update()
+
+                # Instalar con pip en desarrollo (editable mode)
+                install_command = f'{sys.executable} -m pip install -e "{markitdown_install_path}"'
+                result = subprocess.run(install_command, shell=True, capture_output=True, text=True)
+
+                if result.returncode != 0:
+                    raise Exception(f"Error al instalar dependencias: {result.stderr}")
+
+                # Éxito
+                progress_bar.stop()
+                status_label.config(text="✓ ¡Instalación completada!")
+                cancel_btn.config(text="Cerrar")
+                messagebox.showinfo(
+                    "Instalación exitosa",
+                    f"Markitdown ha sido instalado correctamente en:\n{markitdown_install_path}"
+                )
+                progress_window.destroy()
+                return True
+
+            except Exception as e:
+                progress_bar.stop()
+                status_label.config(text="Error en la instalación")
+                cancel_btn.config(text="Cerrar")
+                messagebox.showerror("Error de instalación", str(e))
+                progress_window.destroy()
+                return False
+
+        # Ejecutar instalación en hilo separado
+        thread = threading.Thread(target=run_installation, daemon=True)
+        thread.start()
+
+        return True
+
     def __init__(self, root):
         self.root = root
         self.root.title("Markitdown Converter")
         self.root.geometry("550x450")
-        self.root.resizable(False, False)        
+        self.root.resizable(False, False)
         # Detectar ruta de markitdown
         self.markitdown_path = self.find_markitdown()
-        
+
         if not self.markitdown_path:
-            messagebox.showerror(
-                "Error",
+            # Ofrecer opción de instalar
+            result = messagebox.askyesno(
+                "Markitdown no encontrado",
                 "No se encontró markitdown instalado.\n\n"
-                "Por favor instala markitdown en tu sistema o verifica la instalación."
+                "¿Deseas instalarlo ahora?"
             )
-            self.root.destroy()
-            return        
+
+            if result:
+                if self.install_markitdown():
+                    # Intentar encontrar markitdown nuevamente
+                    self.markitdown_path = self.find_markitdown()
+                    if not self.markitdown_path:
+                        messagebox.showerror(
+                            "Error",
+                            "No se pudo completar la instalación o no se encontró markitdown."
+                        )
+                        self.root.destroy()
+                        return
+                else:
+                    self.root.destroy()
+                    return
+            else:
+                self.root.destroy()
+                return        
         # Variable para almacenar el archivo seleccionado
         self.input_file = tk.StringVar()
         self.output_file = tk.StringVar()
